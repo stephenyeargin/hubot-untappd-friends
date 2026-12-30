@@ -340,6 +340,10 @@ module.exports = (robot) => {
             return;
           }
           obj.response.checkins.items.forEach((checkin) => {
+            if (checkin.user.relationship === 'self') {
+              msg.send("I can't toast my own checkin.");
+              return;
+            }
             if (users[checkin.user.uid] || checkin.toasts.auth_toast) {
               robot.logger.info(`Already toasted recent checkin for ${formatDisplayName(checkin.user)}`);
               return;
@@ -371,6 +375,9 @@ module.exports = (robot) => {
           return;
         }
         obj.response.checkins.items.forEach((checkin) => {
+          if (checkin.user.relationship === 'self') {
+            return;
+          }
           if (checkin.toasts.auth_toast || users[checkin.user.uid]) {
             robot.logger.info(`Already toasted recent checkin for ${formatDisplayName(checkin.user)})`);
             return;
