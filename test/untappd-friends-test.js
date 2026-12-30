@@ -64,6 +64,30 @@ describe('hubot-untappd-friends', () => {
     assert.equal(response, "🍻 Toasted Stephen (stephenyeargin)'s Spring Seasonal (Belgian Strong Golden Ale - 6%) by Yazoo Brewing Company - https://untappd.com/user/stephenyeargin/checkin/574773374");
   });
 
+  it('does not toast its own checkins in the activity feed', async () => {
+    nock('https://api.untappd.com')
+      .get('/v4/checkin/recent')
+      .query({ limit: '2', access_token: 'foobar3' })
+      .replyWithFile(200, `${__dirname}/fixtures/checkin-recent-self.json`);
+    nock('https://api.untappd.com')
+      .post('/v4/checkin/toast/578869664')
+      .query({ access_token: 'foobar3' })
+      .replyWithFile(200, `${__dirname}/fixtures/toast.json`);
+
+    const response = await bot.sendAndWaitForResponse('@hubot untappd toast');
+    assert.equal(response, "🍻 Toasted heath (heathseals)'s Efes Pilsen (Pilsner - Other - 5%) by Anadolu Efes - https://untappd.com/user/heathseals/checkin/578869664");
+  });
+
+  it('refuses to toast its own recent checkin', async () => {
+    nock('https://api.untappd.com')
+      .get('/v4/user/checkins/websagesrobot')
+      .query({ limit: 1, USERNAME: 'websagesrobot', access_token: 'foobar3' })
+      .replyWithFile(200, `${__dirname}/fixtures/user-checkins-websagesrobot-limit-1.json`);
+
+    const response = await bot.sendAndWaitForResponse('@hubot untappd toast websagesrobot');
+    assert.equal(response, "I can't toast my own checkin.");
+  });
+
   it('responds with the latest badge activity from your friends', async () => {
     nock('https://api.untappd.com')
       .get('/v4/checkin/recent')
